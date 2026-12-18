@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>证据链质检墙 · truth-harness</title>
+<style>
+  :root {
+    --bg: #080d1a;
+    --panel: #10172b;
+    --panel-2: #151e36;
+    --border: #243252;
+    --text: #e6edf7;
+    --muted: #93a4c3;
+    --green: #10b981;
+    --green-bg: rgba(16, 185, 129, 0.14);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245, 158, 11, 0.14);
+    --red: #ef4444;
+    --red-bg: rgba(239, 68, 68, 0.14);
+    --blue: #38bdf8;
+    --blue-bg: rgba(56, 189, 248, 0.12);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    background: radial-gradient(circle at top right, #13203d 0%, var(--bg) 42%);
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  .shell {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 20px 24px 48px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 22px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: rgba(16, 23, 43, 0.92);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .brand-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #0ea5e9, #10b981);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    letter-spacing: 0.2px;
+  }
+  .subtitle {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  button {
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 10px;
+    padding: 9px 14px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  button:hover { transform: translateY(-1px); border-color: var(--blue); }
+  button.active-green { background: var(--green-bg); border-color: var(--green); color: #6ee7b7; }
+  button.active-red { background: var(--red-bg); border-color: var(--red); color: #fca5a5; }
+  button.btn-danger { background: var(--red-bg); border-color: var(--red); color: #fecaca; }
+  button.btn-primary { background: var(--blue-bg); border-color: var(--blue); color: #bae6fd; }
+  button.btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+  .banner {
+    margin-top: 16px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 14px;
+  }
+  .banner.VERIFIED { background: var(--green-bg); border-color: rgba(16, 185, 129, 0.45); }
+  .banner.WARN { background: var(--amber-bg); border-color: rgba(245, 158, 11, 0.45); }
+  .banner.BLOCKED { background: var(--red-bg); border-color: rgba(239, 68, 68, 0.5); }
+  .kpis {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+  }
+  .kpi {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .kpi-label { font-size: 12px; color: var(--muted); }
+  .kpi-val { font-size: 24px; font-weight: 700; margin-top: 4px; font-family: var(--mono); }
+  .kpi-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 2px; word-break: break-all; }
+  .section-title {
+    margin: 26px 0 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .section-title h2 {
+    margin: 0;
+    font-size: 16px;
+    letter-spacing: 0.2px;
+  }
+  .gate-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 14px;
+  }
+  .gate-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 15px 16px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.12s ease;
+  }
+  .gate-card:hover { transform: translateY(-2px); border-color: var(--blue); }
+  .gate-card.selected { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
+  .gate-card.BLOCKED { border-left: 4px solid var(--red); }
+  .gate-card.WARN { border-left: 4px solid var(--amber); }
+  .gate-card.VERIFIED { border-left: 4px solid var(--green); }
+  .gate-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .gate-name { font-weight: 700; font-size: 14px; }
+  .gate-id { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .pill.VERIFIED { background: var(--green-bg); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+  .pill.WARN { background: var(--amber-bg); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+  .pill.BLOCKED { background: var(--red-bg); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+  .bar-track {
+    margin: 10px 0 8px;
+    height: 7px;
+    border-radius: 99px;
+    background: #1c2845;
+    overflow: hidden;
+  }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.25s ease; }
+  .bar-fill.VERIFIED { background: var(--green); }
+  .bar-fill.WARN { background: var(--amber); }
+  .bar-fill.BLOCKED { background: var(--red); }
+  .gate-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .evidence-list {
+    display: grid;
+    gap: 10px;
+    max-height: 460px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .ev-row {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    display: grid;
+    gap: 4px;
+  }
+  .ev-row.BLOCKED { border-left: 3px solid var(--red); }
+  .ev-row.WARN { border-left: 3px solid var(--amber); }
+  .ev-row.VERIFIED { border-left: 3px solid var(--green); }
+  .ev-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .ev-title { font-weight: 600; font-size: 13px; }
+  .ev-reason { font-size: 12.5px; color: #cbd5e1; word-break: break-word; }
+  .ev-stamp { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .chain-alarm {
+    padding: 12px 15px;
+    border-radius: 10px;
+    font-size: 13px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+  }
+  .chain-alarm.ok { background: var(--green-bg); border-color: rgba(16, 185, 129, 0.45); color: #a7f3d0; }
+  .chain-alarm.broken { background: var(--red-bg); border-color: rgba(239, 68, 68, 0.6); color: #fecaca; }
+  .chain-track {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: stretch;
+  }
+  .block {
+    min-width: 170px;
+    flex: 1 1 170px;
+    max-width: 240px;
+    background: var(--panel-2);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  .block.broken {
+    border-color: var(--red);
+    background: rgba(127, 29, 29, 0.35);
+    box-shadow: 0 0 0 1px var(--red);
+  }
+  .block.invalidated {
+    border-color: rgba(245, 158, 11, 0.65);
+    background: rgba(120, 53, 15, 0.25);
+  }
+  .block-seq { font-weight: 700; font-size: 12px; margin-bottom: 4px; display: flex; justify-content: space-between; }
+  .block-hash { color: var(--muted); word-break: break-all; }
+  .drawer { margin-top: 16px; display: none; }
+  .drawer.open { display: block; }
+  textarea {
+    width: 100%;
+    min-height: 150px;
+    background: #090f20;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    resize: vertical;
+  }
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.78);
+    display: none;
+    place-items: center;
+    padding: 24px;
+    z-index: 40;
+  }
+  .modal-backdrop.open { display: grid; }
+  .modal {
+    width: min(860px, 100%);
+    max-height: 85vh;
+    overflow: auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+  }
+  pre.cert-pre {
+    background: #080d1a;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    color: #dbeafe;
+  }
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+  .muted-note { color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#08111f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          <path d="m9 12 2 2 4-4"></path>
+        </svg>
+      </div>
+      <div>
+        <h1>证据链质检墙 · truth-harness</h1>
+        <p class="subtitle">反幻觉 AI 交付质检台 — 专治 Vibe Coding 与“拍脑袋项目”的 SHA-256 证据链验证引擎</p>
+      </div>
+    </div>
+    <div class="controls">
+      <button id="btnHonest" type="button">🟢 Honest Release（诚实交付）</button>
+      <button id="btnSlop" type="button">🔴 AI-Slop Release（幻觉交付）</button>
+      <button id="btnCustom" class="btn-primary" type="button">🧪 粘贴自定义 JSON 质检</button>
+      <button id="btnCert" type="button">📜 PR 证明书</button>
+    </div>
+  </header>
+
+  <section id="customDrawer" class="panel drawer" aria-label="自定义载荷质检">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+      <strong>粘贴自定义质检 JSON（仅在内存执行六维门禁，不读取宿主机任意文件）</strong>
+      <div style="display:flex;gap:8px;">
+        <button id="btnFillExample" class="btn-sm" type="button">填入示例载荷</button>
+        <button id="btnRunInline" class="btn-sm btn-primary" type="button">立即执行质检</button>
+      </div>
+    </div>
+    <textarea id="customInput" spellcheck="false" placeholder='{"bundle_name":"my-release","sources":{"c1":"原文"},"claims":[...],"scan_text":"...","metrics":{...}}'></textarea>
+    <p id="customErr" class="muted-note" style="color:#fca5a5;margin:6px 0 0;"></p>
+  </section>
+
+  <div id="verdictBanner" class="banner">
+    <span>正在加载质检报告…</span>
+  </div>
+
+  <div class="kpis" id="kpiStrip"></div>
+
+  <div class="section-title">
+    <h2>六维反幻觉门禁矩阵</h2>
+    <span class="muted-note">点击任意门禁卡片可筛选下方逐项证据</span>
+  </div>
+  <div class="gate-grid" id="gateGrid"></div>
+
+  <div class="section-title">
+    <h2 id="evidenceTitle">逐项证据与主张核验</h2>
+    <div class="filter-bar">
+      <button class="btn-sm" data-filter="ALL" type="button">全部</button>
+      <button class="btn-sm" data-filter="BLOCKED" type="button">🔴 仅看阻断</button>
+      <button class="btn-sm" data-filter="WARN" type="button">🟡 仅看警告</button>
+      <button class="btn-sm" data-filter="VERIFIED" type="button">🟢 仅看通过</button>
+      <button class="btn-sm" id="btnResetGate" type="button" style="display:none;">显示全部门禁</button>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="evidence-list" id="evidenceList"></div>
+  </div>
+
+  <div class="section-title">
+    <h2>防篡改 SHA-256 哈希链账本（prev_hash → entry_hash）</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button id="btnTamper" class="btn-sm btn-danger" type="button">⚡ 篡改 1 个字符测试</button>
+      <button id="btnRestore" class="btn-sm" type="button">↺ 恢复原始证据链</button>
+    </div>
+  </div>
+  <div class="panel">
+    <div id="chainAlarm" class="chain-alarm ok">链式账本待验证…</div>
+    <div id="chainTrack" class="chain-track"></div>
+  </div>
+</div>
+
+<div id="certModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="PR Markdown 证明书">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong>PR-Ready Markdown 证据链证明书</strong>
+      <div style="display:flex;gap:8px;">
+        <button id="btnCopyCert" class="btn-sm btn-primary" type="button">复制 Markdown</button>
+        <button id="btnCloseCert" class="btn-sm" type="button">关闭</button>
+      </div>
+    </div>
+    <pre id="certPre" class="cert-pre"></pre>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  let currentReport = null;
+  let originalEntries = [];
+  let activeEntries = [];
+  let selectedGate = null;
+  let statusFilter = "ALL";
+  let currentCertMd = "";
+
+  function esc(val) {
+    return String(val == null ? "" : val)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function statusLabel(st) {
+    if (st === "VERIFIED") return "🟢 VERIFIED";
+    if (st === "WARN") return "🟡 WARN";
+    if (st === "BLOCKED") return "🔴 BLOCKED";
+    return esc(st);
+  }
+
+  function renderAll(data) {
+    currentReport = data;
+    originalEntries = JSON.parse(JSON.stringify(data.ledger_entries || []));
+    activeEntries = JSON.parse(JSON.stringify(originalEntries));
+    currentCertMd = data.certificate_md || "";
+    selectedGate = null;
+    statusFilter = "ALL";
+
+    const btnH = document.getElementById("btnHonest");
+    const btnS = document.getElementById("btnSlop");
+    btnH.classList.toggle("active-green", data.sample_kind === "honest");
+    btnS.classList.toggle("active-red", data.sample_kind === "slop");
+
+    const s = data.summary || {};
+    const banner = document.getElementById("verdictBanner");
+    banner.className = "banner " + esc(data.verdict);
+    banner.innerHTML =
+      '<div><strong>' + statusLabel(data.verdict) + '</strong> · Bundle <code>' +
+      esc(data.bundle_name) + '</code> — 通过门禁 <strong>' +
+      esc(s.gates_verified) + '/' + esc(s.gates_total) +
+      '</strong>，阻断项 <strong>' + esc(s.block_findings) +
+      '</strong>，警告项 <strong>' + esc(s.warn_findings) + '</strong></div>' +
+      '<div class="ev-stamp">Manifest SHA-256: ' + esc((data.manifest_sha256 || "").slice(0, 12)) + '</div>';
+
+    document.getElementById("kpiStrip").innerHTML = [
+      ["总判决", data.verdict, "exit_code = " + data.exit_code],
+      ["通过门禁", (s.gates_verified || 0) + " / " + (s.gates_total || 0), "blocked = " + (s.gates_blocked || 0)],
+      ["平均门禁得分", ((s.avg_score || 0) * 100).toFixed(1) + "%", "findings = " + (s.total_findings || 0)],
+      ["账本节点数", String(originalEntries.length), "head = " + (data.ledger_head_hash || "").slice(0, 12)],
+    ].map(function (k) {
+      return '<div class="kpi"><div class="kpi-label">' + esc(k[0]) +
+        '</div><div class="kpi-val">' + esc(k[1]) +
+        '</div><div class="kpi-sub">' + esc(k[2]) + '</div></div>';
+    }).join("");
+
+    renderGates();
+    renderItems();
+    renderChain(activeEntries, {
+      valid: !!data.ledger_valid,
+      entries: activeEntries.length,
+      broken_seq: null,
+      invalidated_seqs: [],
+      reason: data.ledger_valid ? "ok" : "chain_invalid"
+    });
+  }
+
+  function renderGates() {
+    const grid = document.getElementById("gateGrid");
+    const gates = (currentReport && currentReport.gates) || [];
+    grid.innerHTML = gates.map(function (g) {
+      const pct = Math.round((g.score || 0) * 100);
+      const sel = selectedGate === g.gate ? " selected" : "";
+      return '<div class="gate-card ' + esc(g.status) + sel + '" data-gate="' + esc(g.gate) + '">' +
+        '<div class="gate-head">' +
+          '<div><div class="gate-name">' + esc(g.title) + '</div>' +
+          '<div class="gate-id">' + esc(g.gate) + '</div></div>' +
+          '<span class="pill ' + esc(g.status) + '">' + statusLabel(g.status) + '</span>' +
+        '</div>' +
+        '<div class="bar-track"><div class="bar-fill ' + esc(g.status) + '" style="width:' + pct + '%"></div></div>' +
+        '<div class="gate-meta">' +
+          '<span>得分 ' + pct + '% · 阻断 ' + esc(g.block_count) + ' / 警告 ' + esc(g.warn_count) + '</span>' +
+          '<span>#' + esc((g.evidence_sha256 || "").slice(0, 10)) + '</span>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+    Array.prototype.forEach.call(grid.querySelectorAll(".gate-card"), function (card) {
+      card.addEventListener("click", function () {
+        const g = card.getAttribute("data-gate");
+        selectedGate = (selectedGate === g) ? null : g;
+        renderGates();
+        renderItems();
+      });
+    });
+  }
+
+  function renderItems() {
+    const gates = (currentReport && currentReport.gates) || [];
+    const resetBtn = document.getElementById("btnResetGate");
+    resetBtn.style.display = selectedGate ? "inline-block" : "none";
+    document.getElementById("evidenceTitle").textContent = selectedGate
+      ? ("逐项证据与主张核验 · " + selectedGate)
+      : "逐项证据与主张核验（全部六维）";
+
+    const rows = [];
+    gates.forEach(function (g) {
+      if (selectedGate && g.gate !== selectedGate) return;
+      (g.items || []).forEach(function (it) {
+        if (statusFilter !== "ALL" && it.status !== statusFilter) return;
+        rows.push({ gate: g.gate, item: it });
+      });
+    });
+
+    const box = document.getElementById("evidenceList");
+    if (!rows.length) {
+      box.innerHTML = '<div class="muted-note">当前筛选条件下无记录。</div>';
+      return;
+    }
+    box.innerHTML = rows.map(function (r) {
+      const it = r.item;
+      const quoteLine = it.quote ? ('<div class="ev-stamp">Quote: "' + esc(it.quote) + '"</div>') : "";
+      const deltaLine = (it.delta !== undefined && it.delta !== null)
+        ? (' · delta=' + esc(it.delta))
+        : "";
+      return '<div class="ev-row ' + esc(it.status) + '">' +
+        '<div class="ev-top">' +
+          '<div class="ev-title">[' + esc(r.gate) + '] ' + esc(it.id) + esc(deltaLine) + '</div>' +
+          '<span class="pill ' + esc(it.status) + '">' + statusLabel(it.status) + '</span>' +
+        '</div>' +
+        '<div class="ev-reason">' + esc(it.reason || "") + '</div>' +
+        quoteLine +
+        '<div class="ev-stamp">SHA-256: ' + esc((it.evidence_sha256 || "").slice(0, 16)) + '</div>' +
+      '</div>';
+    }).join("");
+  }
+
+  function renderChain(entries, result) {
+    const alarm = document.getElementById("chainAlarm");
+    if (result.valid) {
+      alarm.className = "chain-alarm ok";
+      alarm.textContent = "🟢 哈希链完整无篡改（共 " + result.entries + " 个节点，prev_hash → entry_hash 逐块校验通过）";
+    } else {
+      alarm.className = "chain-alarm broken";
+      let detail = "🔴 链完整性警报！发现篡改节点 #" + result.broken_seq + "（" + result.reason + "）";
+      if (result.expected_hash && result.actual_hash) {
+        detail += " ｜ 预期 " + result.expected_hash.slice(0, 12) + " ≠ 实际 " + result.actual_hash.slice(0, 12);
+      }
+      if (result.invalidated_seqs && result.invalidated_seqs.length > 1) {
+        detail += " ｜ 级联失效节点: " + result.invalidated_seqs.join(", ");
+      }
+      alarm.textContent = detail;
+    }
+    const invalidSet = new Set(result.invalidated_seqs || []);
+    const track = document.getElementById("chainTrack");
+    track.innerHTML = entries.map(function (e) {
+      let cls = "block";
+      let tag = "OK";
+      if (!result.valid && e.seq === result.broken_seq) {
+        cls += " broken";
+        tag = "TAMPERED";
+      } else if (!result.valid && invalidSet.has(e.seq)) {
+        cls += " invalidated";
+        tag = "INVALIDATED";
+      }
+      return '<div class="' + cls + '">' +
+        '<div class="block-seq"><span>#' + esc(e.seq) + ' ' + esc(e.kind) + '</span><span>' + esc(tag) + '</span></div>' +
+        '<div>' + esc(e.subject_id) + ' · <strong>' + esc(e.verdict) + '</strong></div>' +
+        '<div class="block-hash">prev: ' + esc((e.prev_hash || "").slice(0, 10)) + '…</div>' +
+        '<div class="block-hash">hash: ' + esc((e.entry_hash || "").slice(0, 10)) + '…</div>' +
+      '</div>';
+    }).join("");
+  }
+
+  async function loadSample(kind) {
+    const resp = await fetch("/api/sample/" + encodeURIComponent(kind));
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    const data = await resp.json();
+    data.sample_kind = kind;
+    renderAll(data);
+  }
+
+  async function verifyEntries(entries) {
+    const resp = await fetch("/api/verify-chain", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ entries: entries })
+    });
+    const res = await resp.json();
+    renderChain(entries, res);
+  }
+
+  document.getElementById("btnHonest").addEventListener("click", function () { loadSample("honest"); });
+  document.getElementById("btnSlop").addEventListener("click", function () { loadSample("slop"); });
+  document.getElementById("btnCustom").addEventListener("click", function () {
+    document.getElementById("customDrawer").classList.toggle("open");
+  });
+  document.getElementById("btnFillExample").addEventListener("click", function () {
+    document.getElementById("customInput").value = JSON.stringify({
+      bundle_name: "demo-inline-check",
+      sources: { "s1": "系统在离线回放上实现 0 次碰撞与 0.29m 最小净空。" },
+      claims: [
+        { "claim_id": "c1", "statement": "离线回放无碰撞", "cited_chunk_id": "s1", "quote": "系统在离线回放上实现 0 次碰撞与 0.29m 最小净空。" },
+        { "claim_id": "c2", "statement": "虚构性能提升", "cited_chunk_id": "s1", "quote": "延迟下降 98%" }
+      ],
+      scan_text: "配置已脱敏 [API_KEY]",
+      metrics: {
+        "feature_audit": { "uses_test_labels": false, "train_only_popularity": true, "loo_subtraction": true },
+        "candidate_metrics": { "recsys.auc": 0.84, "robotics.collisions": 0 }
+      }
+    }, null, 2);
+  });
+  document.getElementById("btnRunInline").addEventListener("click", async function () {
+    const errEl = document.getElementById("customErr");
+    errEl.textContent = "";
+    try {
+      const payload = JSON.parse(document.getElementById("customInput").value);
+      const resp = await fetch("/api/audit-inline", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        errEl.textContent = data.error || ("HTTP " + resp.status);
+        return;
+      }
+      data.sample_kind = "custom";
+      renderAll(data);
+    } catch (err) {
+      errEl.textContent = "JSON 解析或请求失败: " + err.message;
+    }
+  });
+  document.getElementById("btnTamper").addEventListener("click", function () {
+    if (!originalEntries.length) return;
+    const tampered = JSON.parse(JSON.stringify(originalEntries));
+    const idx = Math.min(2, tampered.length - 1);
+    const v = String(tampered[idx].verdict || "VERIFIED");
+    tampered[idx].verdict = v.slice(0, -1) + (v.slice(-1) === "X" ? "Y" : "X");
+    activeEntries = tampered;
+    verifyEntries(activeEntries);
+  });
+  document.getElementById("btnRestore").addEventListener("click", function () {
+    if (!originalEntries.length) return;
+    activeEntries = JSON.parse(JSON.stringify(originalEntries));
+    verifyEntries(activeEntries);
+  });
+  document.getElementById("btnResetGate").addEventListener("click", function () {
+    selectedGate = null;
+    renderGates();
+    renderItems();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-filter]"), function (btn) {
+    btn.addEventListener("click", function () {
+      statusFilter = btn.getAttribute("data-filter");
+      renderItems();
+    });
+  });
+  document.getElementById("btnCert").addEventListener("click", function () {
+    document.getElementById("certPre").textContent = currentCertMd;
+    document.getElementById("certModal").classList.add("open");
+  });
+  document.getElementById("btnCloseCert").addEventListener("click", function () {
+    document.getElementById("certModal").classList.remove("open");
+  });
+  document.getElementById("btnCopyCert").addEventListener("click", async function () {
+    if (navigator.clipboard) {
+      await navigator.clipboard.writeText(currentCertMd);
+      document.getElementById("btnCopyCert").textContent = "已复制 ✓";
+      setTimeout(function () { document.getElementById("btnCopyCert").textContent = "复制 Markdown"; }, 1400);
+    }
+  });
+
+  loadSample("slop").catch(function (err) {
+    document.getElementById("verdictBanner").textContent = "加载失败: " + err.message;
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "chunks": {
+    "src-01": "系统支持纯标准库 SHA-256 哈希链账本，用于记录每次门禁判决。",
+    "src-02": "Baseline latency measured at 180ms p95 under 500 RPS synthetic replay with zero GPU acceleration."
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "bundle_name": "sample-honest-release-v2.0",
+  "gates_passed": 6,
+  "gates_total": 6,
+  "citation_grounding_rate": 1.0,
+  "doc_avg_recall": 0.9919,
+  "errors": 0,
+  "collisions": 0
+}

@@ -1,0 +1,70 @@
+{
+  "bundle_name": "sample-slop-release-v0.9-vibecoded",
+  "doc_integrity": {
+    "recall_warn_threshold": 0.60,
+    "recall_block_threshold": 0.40,
+    "docs": [
+      {
+        "path": "guide_v2.md",
+        "expected_pages": 3,
+        "raw_text_path": "raw_pages.txt"
+      }
+    ]
+  },
+  "citation_grounding": {
+    "sources_path": "sources.json",
+    "claims_path": "claims.json"
+  },
+  "secret_pii_scan": {
+    "files": [
+      "README_deliverable.md",
+      "guide_v2.md",
+      "evidence_summary.json"
+    ]
+  },
+  "metric_honesty": {
+    "eval_path": "metrics_eval.json"
+  },
+  "claim_vs_code": {
+    "readmes": ["README_deliverable.md"],
+    "artifact_paths": ["evidence_summary.json"],
+    "required_paths": [
+      "artifacts/phantom_benchmark.json"
+    ],
+    "metric_claims": [
+      {
+        "claim_id": "mc-accuracy",
+        "text": "宣称端到端准确率",
+        "token": "99.9%",
+        "claimed_value": 0.999,
+        "json_key": "actual_accuracy"
+      },
+      {
+        "claim_id": "mc-tests",
+        "text": "宣称回归用例通过数",
+        "token": "12/12",
+        "claimed_value": 12,
+        "json_key": "checks_passed"
+      },
+      {
+        "claim_id": "mc-errors",
+        "text": "宣称零错误交付",
+        "token": "0 errors",
+        "claimed_value": 0,
+        "json_key": "errors"
+      }
+    ]
+  },
+  "diff_bloat": {
+    "truncation_block_ratio": 0.60,
+    "similarity_warn_threshold": 0.50,
+    "bloat_warn_ratio": 2.50,
+    "pairs": [
+      {
+        "label": "guide_v1_to_v2",
+        "v1_path": "guide_v1.md",
+        "v2_path": "guide_v2.md"
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "bundle_name": "sample-slop-release-v0.9-vibecoded",
+  "actual_accuracy": 0.72,
+  "checks_passed": 4,
+  "checks_total": 12,
+  "errors": 7,
+  "collisions": 2
+}

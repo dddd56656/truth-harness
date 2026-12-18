@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "truth-harness"
+version = "1.0.0"
+description = "Anti-hallucination AI delivery verification harness: hash-chained evidence ledger, 6 honesty gates, PR proof certificate, zero-CDN dashboard, and MCP stdio server"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "苏炜炜" }]
+dependencies = []
+
+[project.optional-dependencies]
+pdf = ["pypdf>=4.0"]
+dev = ["pytest>=7.4"]
+
+[project.scripts]
+truth-harness = "truth_harness.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["truth_harness*"]
+
+[tool.setuptools.package-data]
+truth_harness = [
+    "static/*.html",
+    "samples/**/*",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]

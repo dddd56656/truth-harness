@@ -1,0 +1,7 @@
+{
+  "chunks": {
+    "src-01": "系统采用纯标准库实现 hash-chained JSONL 证据链账本，每一条记录均包含 prev_hash 与 entry_hash 两个 SHA-256 摘要字段。",
+    "src-02": "Offline RecSys evaluation enforces user-level splitting with train-only popularity priors and leave-one-user-out (LOO) subtraction.",
+    "src-03": "仿真巡检回放共完成 4 个航点与 4 个信标识别，最小障碍净空 0.28m，全程 0 次碰撞。"
+  }
+}

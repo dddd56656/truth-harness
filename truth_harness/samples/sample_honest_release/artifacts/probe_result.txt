@@ -1,0 +1,6 @@
+probe_id=patrol-clean-01
+waypoints=4/4
+beacons=4/4
+min_clearance_m=0.28
+collisions=0
+status=OK

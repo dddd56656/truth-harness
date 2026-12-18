@@ -1,0 +1,28 @@
+{
+  "claims": [
+    {
+      "claim_id": "c-01",
+      "statement": "账本基于 SHA-256 哈希链记录判决",
+      "cited_chunk_id": "src-01",
+      "quote": "纯标准库 SHA-256 哈希链账本"
+    },
+    {
+      "claim_id": "c-02",
+      "statement": "宣称在 10 万并发下延迟暴降 92%",
+      "cited_chunk_id": "src-02",
+      "quote": "latency dropped by 92% under 100k RPS"
+    },
+    {
+      "claim_id": "c-03",
+      "statement": "引用不存在的论文段落",
+      "cited_chunk_id": "src-99",
+      "quote": "magic zero-bug guarantee"
+    },
+    {
+      "claim_id": "c-04",
+      "statement": "完全没有引用来源的拍脑袋断言",
+      "cited_chunk_id": null,
+      "quote": ""
+    }
+  ]
+}

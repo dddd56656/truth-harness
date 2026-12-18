@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  truth-harness-gate:
+    name: Truth Harness Tests & Demo Gate (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Run unit & integration test suite (stdlib unittest)
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Run honest vs slop demo and tamper verification
+        run: python -m truth_harness.cli demo --output-dir var/ci_demo
+
+      - name: Verify audit gate blocks sample_slop_release (expects exit 1)
+        run: |
+          set +e
+          python -m truth_harness.cli audit \
+            truth_harness/samples/sample_slop_release/truth_manifest.json \
+            --md-out var/ci_demo/slop_pr_certificate.md
+          rc=$?
+          set -e
+          if [ "$rc" -ne 1 ]; then
+            echo "Expected BLOCKED exit code 1 for sample_slop_release, got $rc"
+            exit 1
+          fi
+
+      - name: Verify audit gate passes sample_honest_release (expects exit 0)
+        run: |
+          python -m truth_harness.cli audit \
+            truth_harness/samples/sample_honest_release/truth_manifest.json \
+            --md-out var/ci_demo/honest_pr_certificate.md \
+            --ledger-out var/ci_demo/honest_ledger.jsonl
+
+      - name: Verify tamper-evident JSONL evidence chain
+        run: python -m truth_harness.cli verify-chain var/ci_demo/honest_ledger.jsonl
+
+      - name: Upload proof certificates & ledgers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: truth-harness-proofs-py${{ matrix.python-version }}
+          path: var/ci_demo/

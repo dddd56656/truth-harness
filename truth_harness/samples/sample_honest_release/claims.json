@@ -1,0 +1,22 @@
+{
+  "claims": [
+    {
+      "claim_id": "c-01",
+      "statement": "账本采用 SHA-256 链式串联 prev_hash 与 entry_hash",
+      "cited_chunk_id": "src-01",
+      "quote": "每一条记录均包含 prev_hash 与 entry_hash 两个 SHA-256 摘要字段"
+    },
+    {
+      "claim_id": "c-02",
+      "statement": "推荐评估强制用户粒度切分并执行 LOO 减除",
+      "cited_chunk_id": "src-02",
+      "quote": "user-level splitting with train-only popularity priors and leave-one-user-out (LOO) subtraction"
+    },
+    {
+      "claim_id": "c-03",
+      "statement": "巡检仿真最小净空为 0.28m 且零碰撞",
+      "cited_chunk_id": "src-03",
+      "quote": "最小障碍净空 0.28m，全程 0 次碰撞"
+    }
+  ]
+}

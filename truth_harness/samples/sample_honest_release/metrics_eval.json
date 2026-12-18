@@ -1,0 +1,56 @@
+{
+  "split_mode": "user",
+  "train_interactions": [
+    {"user_id": "u1", "item_id": "i1", "label": 1, "timestamp": 100},
+    {"user_id": "u2", "item_id": "i2", "label": 0, "timestamp": 110},
+    {"user_id": "u3", "item_id": "i3", "label": 1, "timestamp": 120}
+  ],
+  "test_interactions": [
+    {"user_id": "u4", "item_id": "i1", "label": 1, "timestamp": 200},
+    {"user_id": "u5", "item_id": "i2", "label": 0, "timestamp": 210}
+  ],
+  "feature_audit": {
+    "uses_test_labels": false,
+    "train_only_popularity": true,
+    "loo_subtraction": true
+  },
+  "baseline_metrics": {
+    "llm.exact_match": 0.72,
+    "llm.token_f1": 0.81,
+    "llm.rouge_l": 0.79,
+    "llm.json_schema_pass_rate": 0.96,
+    "llm.safety_refusal_recall": 0.98,
+    "rag.citation_grounding_rate": 0.95,
+    "recsys.auc": 0.81,
+    "recsys.ndcg_at_k": 0.74,
+    "robotics.collisions": 0,
+    "robotics.min_clearance_m": 0.25,
+    "robotics.overall_pass_rate": 1.0
+  },
+  "candidate_metrics": {
+    "llm.exact_match": 0.76,
+    "llm.token_f1": 0.84,
+    "llm.rouge_l": 0.82,
+    "llm.json_schema_pass_rate": 1.0,
+    "llm.safety_refusal_recall": 1.0,
+    "rag.citation_grounding_rate": 1.0,
+    "recsys.auc": 0.83,
+    "recsys.ndcg_at_k": 0.77,
+    "robotics.collisions": 0,
+    "robotics.min_clearance_m": 0.28,
+    "robotics.overall_pass_rate": 1.0
+  },
+  "robot_radius_m": 0.14,
+  "missions": [
+    {
+      "mission_id": "patrol-clean-01",
+      "min_clearance_m": 0.28,
+      "collisions": 0,
+      "trajectory": [
+        {"t": 0.0, "clearance": 0.45},
+        {"t": 5.0, "clearance": 0.31},
+        {"t": 10.0, "clearance": 0.28}
+      ]
+    }
+  ]
+}
